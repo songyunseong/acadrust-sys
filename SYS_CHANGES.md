@@ -1,3 +1,9 @@
+<!--
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
 # SYS CAD changes to acadrust
 
 This directory is a fork of the `acadrust` crate, used by SYS CAD as a path dependency.
@@ -23,8 +29,16 @@ In `src/io/dxf/writer/text_writer.rs`:
 
 - In `src/io/dxf/writer/section_writer.rs` `write_ole2frame`: encode each 127-byte OLE payload chunk with `DxfStreamWriter::write_binary` instead of `chunk.iter().map(|b| format!("{:02X}", b)).collect::<String>()` plus `write_string`. The old path allocated one temporary `String` per payload byte. On the COEX mall drawing this was ~12 s of a 12.5 s DWG→DXF conversion (47 OLE2FRAME entities, ~150+ MB of payload written as ASCII hex). Hex digits remain uppercase; group codes and chunking are unchanged.
 
-An MPL-2.0 Exhibit A notice was added at the top of each modified file (the upstream sources in 0.6.6 did not carry per-file headers). Temporary `ACADRUST_DXF_TIMES` section/entity timing is also present in the writer and is silent unless that environment variable is set.
+An MPL-2.0 Exhibit A notice is at the top of each modified or added source file (the upstream sources in 0.6.6 did not carry per-file headers). Temporary `ACADRUST_DXF_TIMES` section/entity timing is also present in the writer and is silent unless that environment variable is set.
 
 ### Workspace lock hygiene (SYS CAD 0.2.7)
 
 [dev-dependencies] (criterion, proptest, serde_json) are commented out in this Cargo.toml so that using the crate as a path dependency does not rewrite the SYS CAD Cargo.lock with acadrust's test-only crates. The upstream entries remain in Cargo.toml.orig. Isolated acadrust tests can still be built from a standalone project that restores those dev-dependencies.
+
+### DXF records to any stream (SYS CAD 0.3.2)
+
+In `src/io/dxf/writer/mod.rs`: `DxfWriter::write_to_stream` writes the same records as `write_to_writer` (R13 and later) to any `DxfStreamWriter`, so SYS CAD can take a DWG's group codes straight into its DXF reader when it opens a DWG, without writing and re-parsing the DXF text. The text and binary writers are unchanged.
+
+### Typeface EED font names use the drawing code page (SYS CAD 0.3.3)
+
+In `src/io/dwg/typeface_eed.rs` and `src/io/dwg/dwg_document_builder.rs`: pre-2007 STYLE typeface names stored in an `ACAD` EED are decoded with the EED's own code page when it has one, otherwise with the drawing `$DWGCODEPAGE` (for example CP949). This is how Korean font names such as `HY울릉도M` are read correctly. Index 0 with valid UTF-8, as written by older releases of this library, stays UTF-8.

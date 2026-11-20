@@ -1,5 +1,9 @@
 //! DXF writer module
 
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 mod binary_writer;
 mod r12;
 mod section_writer;
@@ -120,6 +124,34 @@ impl<'a> DxfWriter<'a> {
         Ok(())
     }
 
+    /// SYS CAD 0.3.2: write the DXF records to `stream` (any [`DxfStreamWriter`]) instead of
+    /// a text or binary file: SYS CAD takes the group codes straight into its reader when it
+    /// opens a DWG, without the DXF text in between. The same records as
+    /// [`write_to_writer`](Self::write_to_writer) (R13 and later; not R12).
+    pub fn write_to_stream<S: DxfStreamWriter>(&self, stream: &mut S) -> Result<()> {
+        if self.version == Some(crate::types::DxfVersion::AC1009) {
+            return Err(crate::error::DxfError::NotImplemented("R12 records to a stream".to_string()));
+        }
+        for (handle, object) in &self.document.objects {
+            if let crate::objects::ObjectType::Unknown {
+                type_name,
+                raw_dxf_codes: None,
+                ..
+            } = object
+            {
+                if crate::objects::associative_canonical_name(type_name) == "ASSOC2DCONSTRAINTGROUP"
+                {
+                    return Err(crate::error::DxfError::NotImplemented(format!(
+                        "Cannot export undecoded constraint group {type_name} at handle {handle} to DXF; save as the source DWG version to preserve its payload"
+                    )));
+                }
+            }
+        }
+        let output_version = self.output_version();
+        self.write_dxf(stream, output_version)?;
+        stream.flush()
+    }
+
     /// Write to a byte vector (useful for testing)
     pub fn write_to_vec(&self) -> Result<Vec<u8>> {
         // Pre-allocate based on entity count: ~512 bytes per entity is a reasonable estimate
@@ -199,7 +231,8 @@ impl<'a> DxfWriter<'a> {
         Ok(())
     }
 
-    fn output_version(&self) -> crate::types::DxfVersion {
+    /// The version written (SYS CAD 0.3.2: public, for `write_to_stream` callers).
+    pub fn output_version(&self) -> crate::types::DxfVersion {
         let version = self.version.unwrap_or(self.document.version);
         if self.binary && version < crate::types::DxfVersion::AC1021 {
             crate::types::DxfVersion::AC1024

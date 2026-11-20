@@ -13,6 +13,10 @@
 //! handle references (e.g., layer_handle → layer name, block_handle →
 //! block name) using the maps built in Pass 1.
 
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 use crate::document::CadDocument;
 use crate::entities::EntityCommon;
 use crate::entities::*;
@@ -3075,6 +3079,9 @@ impl DwgDocumentBuilder {
         // dropped so a save writes the field back instead of the stale blob.
         if let Some(acad) = document.app_ids.get("ACAD").map(|a| a.handle.value()) {
             let wide = self.obj_reader.version().r2007_plus();
+            let drawing_encoding = crate::io::dxf::code_page::encoding_from_dwg_code_page(
+                crate::io::dxf::code_page::dwg_code_page_index(&document.header.code_page),
+            );
             let handles: Vec<Handle> = document.text_styles.iter().map(|s| s.handle).collect();
             for handle in handles {
                 let Some(blocks) = document.eed_by_handle.get_mut(&handle) else {
@@ -3084,7 +3091,7 @@ impl DwgDocumentBuilder {
                     continue;
                 };
                 let Some((typeface, flags)) =
-                    crate::io::dwg::typeface_eed::decode(&blocks[index].1, wide)
+                    crate::io::dwg::typeface_eed::decode(&blocks[index].1, wide, drawing_encoding)
                 else {
                     continue;
                 };

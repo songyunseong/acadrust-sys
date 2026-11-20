@@ -1,4 +1,4 @@
-> **acadrust-sys**: a modified copy of [acadrust](https://github.com/hakanaktt/acadrust) 0.6.6 (MPL-2.0) used by SYS CAD. The changes are listed in [SYS_CHANGES.md](SYS_CHANGES.md). Original README follows.
+> **acadrust-sys**: a modified copy of [acadrust](https://github.com/hakanaktt/acadrust) 0.6.6 (MPL-2.0) used by SYS CAD. The changes are listed in [SYS_CHANGES.md](SYS_CHANGES.md). Source: https://github.com/songyunseong/acadrust-sys. Original README follows.
 
 # acadrust
 
