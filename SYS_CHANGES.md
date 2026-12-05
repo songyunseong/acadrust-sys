@@ -42,3 +42,7 @@ In `src/io/dxf/writer/mod.rs`: `DxfWriter::write_to_stream` writes the same reco
 ### Typeface EED font names use the drawing code page (SYS CAD 0.3.3)
 
 In `src/io/dwg/typeface_eed.rs` and `src/io/dwg/dwg_document_builder.rs`: pre-2007 STYLE typeface names stored in an `ACAD` EED are decoded with the EED's own code page when it has one, otherwise with the drawing `$DWGCODEPAGE` (for example CP949). This is how Korean font names such as `HY울릉도M` are read correctly. Index 0 with valid UTF-8, as written by older releases of this library, stays UTF-8.
+
+### Hatch elliptic-arc edge angles written in degrees (SYS CAD 0.3.6)
+
+In `src/io/dxf/writer/section_writer.rs`: groups 50 and 51 of a hatch elliptic-arc boundary edge (the start and end angles) are written with `.to_degrees()`, as they already are for a circular arc. The document holds those angles in radians; the writer previously wrote the raw values, so a full ellipse (0 to 2π) became a 6.28-degree sliver when the file was read as DXF (degrees).

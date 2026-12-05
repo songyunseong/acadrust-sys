@@ -4989,8 +4989,9 @@ impl<'a, W: DxfStreamWriter> SectionWriter<'a, W> {
                 self.writer
                     .write_double(21, ellipse.major_axis_endpoint.y)?;
                 self.writer.write_double(40, ellipse.minor_axis_ratio)?;
-                self.writer.write_double(50, ellipse.start_angle)?;
-                self.writer.write_double(51, ellipse.end_angle)?;
+                // SYS: radians in the document, degrees in DXF, as for a circular arc (upstream CADCraft 2dc13678).
+                self.writer.write_double(50, ellipse.start_angle.to_degrees())?;
+                self.writer.write_double(51, ellipse.end_angle.to_degrees())?;
                 self.writer
                     .write_i16(73, if ellipse.counter_clockwise { 1 } else { 0 })?;
             }
